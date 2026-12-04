@@ -1,17 +1,576 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Clock Using Pure JS</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#11131b">
+    <meta name="description" content="A beautiful all-in-one clock, alarm, timer and focus dashboard.">
+    <title>Clock — All in One</title>
+    <link rel="icon" href="clock.png" type="image/png">
+    <link rel="stylesheet" href="tailwind.generated.css">
     <link rel="stylesheet" href="index.css">
-    <script src="index.js"></script>
+    <script src="index.js" defer></script>
 </head>
+
 <body>
-    <div id="clockContainer">
-        <div id="hour"></div>
-        <div id="minute"></div>
-        <div id="second"></div>
+    <div class="backdrop" aria-hidden="true"></div>
+    <div class="app-shell flex min-h-screen">
+        <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+            <a class="brand" href="#" data-view-link="dashboard" aria-label="Clock home">
+                <span class="brand-mark">◷</span>
+                <span><strong>Clock</strong><small>ALL IN ONE</small></span>
+            </a>
+            <p class="nav-caption">WORKSPACE</p>
+            <nav class="main-nav">
+                <button class="nav-link active" data-view-link="dashboard"><span>◫</span> Overview</button>
+                <button class="nav-link" data-view-link="alarms"><span>◉</span> Alarms <span class="nav-count"
+                        id="alarmCount">0</span></button>
+                <button class="nav-link" data-view-link="timers"><span>◷</span> Timers <span class="nav-count"
+                        id="timerCount">0</span></button>
+                <button class="nav-link" data-view-link="stopwatch"><span>◎</span> Stopwatch</button>
+                <button class="nav-link" data-view-link="focus"><span>◌</span> Focus</button>
+                <button class="nav-link" data-view-link="world"><span>⊕</span> World clock</button>
+                <button class="nav-link" data-view-link="settings"><span>⚙</span> Settings</button>
+                <button class="nav-link" data-view-link="about"><span>✦</span> About</button>
+            </nav>
+            <div class="sidebar-bottom">
+                <div class="sidebar-tip">
+                    <span class="tip-icon">✦</span>
+                    <strong>Make time yours</strong>
+                    <p>Small moments of focus add up to big things.</p>
+                    <button class="text-button" data-view-link="focus">Start a focus session <span>→</span></button>
+                </div>
+                <div class="sidebar-foot"><span class="status-dot"></span> Your time, kept local</div>
+            </div>
+        </aside>
+
+        <main class="main-content min-w-0">
+            <header class="topbar flex items-center justify-between">
+                <div class="topbar-left flex items-center">
+                    <button class="icon-button mobile-menu" id="mobileNavToggle" aria-label="Open navigation"
+                        title="Open navigation">☰</button>
+                    <div class="breadcrumb"><span>Workspace</span><span class="crumb-sep">/</span><strong
+                            id="currentSection">Overview</strong></div>
+                </div>
+                <div class="top-actions flex items-center">
+                    <span class="local-badge"><span class="status-dot"></span> Local time</span>
+                    <button class="icon-button" id="miniClockToggle" aria-label="Toggle mini clock"
+                        title="Toggle mini clock">◷</button>
+                    <button class="icon-button" id="fullscreenToggle" aria-label="Enter fullscreen"
+                        title="Fullscreen">⛶</button>
+                    <button class="icon-button" id="helpButton" aria-label="Keyboard shortcuts"
+                        title="Keyboard shortcuts">?</button>
+                </div>
+            </header>
+
+            <div class="page-content">
+                <section class="view active" data-view="dashboard">
+                    <div class="welcome-row">
+                        <div>
+                            <p class="eyebrow" id="todayGreeting">YOUR MOMENT, RIGHT NOW</p>
+                            <h1>Good time to be <span class="accent-text">present.</span></h1>
+                            <p class="muted">A little more intention. A little less rush.</p>
+                        </div>
+                        <button class="button button-quiet" data-view-link="settings"><span>⚙</span>
+                            Personalize</button>
+                    </div>
+
+                    <div class="dashboard-grid">
+                        <article class="glass-card clock-card">
+                            <div class="card-heading">
+                                <div>
+                                    <p class="eyebrow">YOUR LOCAL TIME</p>
+                                    <h2 id="timezoneLabel">Local timezone</h2>
+                                </div>
+                                <span class="live-pill"><span class="status-dot"></span> LIVE</span>
+                            </div>
+                            <div class="clock-layout">
+                                <div class="digital-clock">
+                                    <div class="digital-time" id="digitalTime" aria-live="off">--:--<span>:--</span>
+                                    </div>
+                                    <div class="date-line" id="dateLine">Loading date…</div>
+                                    <div class="clock-meta"><span class="sun-icon">☀</span><span id="dayProgress">Your
+                                            day is underway</span></div>
+                                </div>
+                                <div class="analog-wrap" aria-label="Analog clock">
+                                    <div id="clockContainer" class="analog-clock">
+                                        <span class="clock-number n12">12</span><span class="clock-number n3">3</span>
+                                        <span class="clock-number n6">6</span><span class="clock-number n9">9</span>
+                                        <div class="hand hour-hand" id="hour"></div>
+                                        <div class="hand minute-hand" id="minute"></div>
+                                        <div class="hand second-hand" id="second"></div>
+                                        <div class="clock-pin"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="clock-footer"><span><span class="status-dot"></span> Synced with your
+                                    device</span><button class="inline-link" data-view-link="world">Explore time zones
+                                    <span>→</span></button></div>
+                        </article>
+
+                        <article class="glass-card focus-card">
+                            <div class="card-heading">
+                                <div>
+                                    <p class="eyebrow">MAKE SPACE FOR WHAT MATTERS</p>
+                                    <h2>Focus timer</h2>
+                                </div><span class="card-icon">◌</span>
+                            </div>
+                            <p class="muted">One thing at a time. You’ve got this.</p>
+                            <div class="focus-preview">
+                                <div class="mini-progress"><span id="focusPreviewProgress"></span></div><strong
+                                    id="focusPreviewTime">25:00</strong><span id="focusPreviewMode">FOCUS SESSION</span>
+                            </div>
+                            <button class="button button-primary full-button" data-view-link="focus"><span>▶</span> Open
+                                focus timer</button>
+                            <div class="subtle-line"><span>Sessions today</span><strong
+                                    id="focusSessionsToday">0</strong></div>
+                        </article>
+
+                        <article class="glass-card stat-card">
+                            <div class="card-heading">
+                                <div>
+                                    <p class="eyebrow">YOUR RHYTHM</p>
+                                    <h2>Today at a glance</h2>
+                                </div><span class="card-icon">✧</span>
+                            </div>
+                            <div class="stats-row">
+                                <div class="stat-item"><span class="stat-symbol">◌</span><strong
+                                        id="statFocus">0<span>m</span></strong><small>Focused</small></div>
+                                <div class="stat-item"><span class="stat-symbol">◷</span><strong
+                                        id="statTimers">0</strong><small>Timers done</small></div>
+                                <div class="stat-item"><span class="stat-symbol">✓</span><strong
+                                        id="statAlarms">0</strong><small>Alarms</small></div>
+                            </div>
+                            <div class="stat-note">Progress is built one moment at a time.</div>
+                        </article>
+
+                        <article class="glass-card upcoming-card">
+                            <div class="card-heading">
+                                <div>
+                                    <p class="eyebrow">STAY IN YOUR FLOW</p>
+                                    <h2>Coming up</h2>
+                                </div><button class="inline-link" data-view-link="alarms">All alarms
+                                    <span>→</span></button>
+                            </div>
+                            <div id="upcomingAlarms" class="upcoming-list"></div>
+                        </article>
+
+                        <article class="glass-card quick-timer-card">
+                            <div class="card-heading">
+                                <div>
+                                    <p class="eyebrow">A MOMENT FOR ANYTHING</p>
+                                    <h2>Quick timer</h2>
+                                </div><span class="card-icon">◷</span>
+                            </div>
+                            <div class="quick-presets">
+                                <button class="preset-button"
+                                    data-quick-timer="300"><strong>05</strong><span>MIN</span></button>
+                                <button class="preset-button"
+                                    data-quick-timer="900"><strong>15</strong><span>MIN</span></button>
+                                <button class="preset-button"
+                                    data-quick-timer="1800"><strong>30</strong><span>MIN</span></button>
+                                <button class="preset-button"
+                                    data-quick-timer="3600"><strong>60</strong><span>MIN</span></button>
+                            </div>
+                            <button class="button button-quiet full-button" data-view-link="timers">Create a custom
+                                timer <span>→</span></button>
+                        </article>
+                        <article class="glass-card calendar-card">
+                            <div class="card-heading">
+                                <div>
+                                    <p class="eyebrow">MAKE A LITTLE SPACE</p>
+                                    <h2>Your calendar</h2>
+                                </div>
+                                <div class="calendar-nav">
+                                    <button class="small-action" data-calendar-nav="-1"
+                                        aria-label="Previous month">‹</button>
+                                    <button class="small-action" data-calendar-nav="1"
+                                        aria-label="Next month">›</button>
+                                </div>
+                            </div>
+                            <div class="calendar-month" id="calendarMonth"></div>
+                            <div class="calendar-grid calendar-weekdays" aria-hidden="true">
+                                <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+                            </div>
+                            <div class="calendar-grid calendar-days" id="calendarDays"></div>
+                            <div class="calendar-footer"><span id="calendarSelection">Today</span><button
+                                    class="inline-link" id="calendarToday">Back to today</button></div>
+                        </article>
+                    </div>
+                    <footer class="page-footer"><span>Clock — All in One</span><span>Time well spent is time well
+                            lived.</span></footer>
+                </section>
+
+                <section class="view" data-view="alarms" hidden>
+                    <div class="view-heading">
+                        <div>
+                            <p class="eyebrow">WAKE UP WITH INTENTION</p>
+                            <h1>Your alarms</h1>
+                            <p class="muted">Set a gentle nudge for the moments that matter.</p>
+                        </div>
+                    </div>
+                    <div class="tool-grid">
+                        <article class="glass-card form-card">
+                            <p class="eyebrow">NEW ALARM</p>
+                            <h2>Set a reminder</h2>
+                            <form id="alarmForm" class="stack-form">
+                                <label>Time <input type="time" id="alarmTime" required></label>
+                                <label>Label <input type="text" id="alarmLabel" maxlength="48"
+                                        placeholder="e.g. Morning walk"></label>
+                                <fieldset class="repeat-field">
+                                    <legend>Repeat</legend>
+                                    <div class="day-picker" id="dayPicker">
+                                        <label><input type="checkbox" value="1"><span>M</span></label><label><input
+                                                type="checkbox" value="2"><span>T</span></label>
+                                        <label><input type="checkbox" value="3"><span>W</span></label><label><input
+                                                type="checkbox" value="4"><span>T</span></label>
+                                        <label><input type="checkbox" value="5"><span>F</span></label><label><input
+                                                type="checkbox" value="6"><span>S</span></label>
+                                        <label><input type="checkbox" value="0"><span>S</span></label>
+                                    </div>
+                                </fieldset>
+                                <button class="button button-primary" type="submit"><span>＋</span> Add alarm</button>
+                            </form>
+                        </article>
+                        <article class="glass-card list-card">
+                            <div class="card-heading">
+                                <div>
+                                    <p class="eyebrow">YOUR ROUTINE</p>
+                                    <h2>All alarms</h2>
+                                </div><span class="count-chip" id="alarmListCount">0 alarms</span>
+                            </div>
+                            <div id="alarmList" class="item-list empty-state">No alarms yet. Add one to get started.
+                            </div>
+                        </article>
+                    </div>
+                    <article class="glass-card history-card">
+                        <div class="card-heading">
+                            <div>
+                                <p class="eyebrow">RECENT ACTIVITY</p>
+                                <h2>Alarm history</h2>
+                            </div><button class="inline-link" data-clear-history="alarms">Clear history</button>
+                        </div>
+                        <div id="alarmHistory" class="history-list"></div>
+                    </article>
+                </section>
+
+                <section class="view" data-view="timers" hidden>
+                    <div class="view-heading">
+                        <div>
+                            <p class="eyebrow">TIME THE THINGS YOU DO</p>
+                            <h1>Your timers</h1>
+                            <p class="muted">Run multiple countdowns side by side. They’ll keep their place if you
+                                switch tabs.</p>
+                        </div>
+                    </div>
+                    <div class="tool-grid">
+                        <article class="glass-card form-card">
+                            <p class="eyebrow">NEW COUNTDOWN</p>
+                            <h2>Start a timer</h2>
+                            <form id="timerForm" class="stack-form">
+                                <label>Timer name <input type="text" id="timerLabel" maxlength="40"
+                                        placeholder="e.g. Tea break"></label>
+                                <div class="duration-inputs">
+                                    <label>Hours <input id="timerHours" type="number" min="0" max="99" value="0"
+                                            inputmode="numeric"></label>
+                                    <label>Minutes <input id="timerMinutes" type="number" min="0" max="59" value="5"
+                                            inputmode="numeric"></label>
+                                    <label>Seconds <input id="timerSeconds" type="number" min="0" max="59" value="0"
+                                            inputmode="numeric"></label>
+                                </div>
+                                <button class="button button-primary" type="submit"><span>▶</span> Add timer</button>
+                            </form>
+                        </article>
+                        <article class="glass-card list-card">
+                            <div class="card-heading">
+                                <div>
+                                    <p class="eyebrow">IN PROGRESS</p>
+                                    <h2>Active timers</h2>
+                                </div><span class="count-chip" id="timerListCount">0 active</span>
+                            </div>
+                            <div id="timerList" class="item-list empty-state">No timers running. Create a countdown to
+                                begin.</div>
+                        </article>
+                    </div>
+                    <article class="glass-card history-card">
+                        <div class="card-heading">
+                            <div>
+                                <p class="eyebrow">A RECORD OF YOUR MOMENTS</p>
+                                <h2>Timer history</h2>
+                            </div><button class="inline-link" data-clear-history="timers">Clear history</button>
+                        </div>
+                        <div id="timerHistory" class="history-list"></div>
+                    </article>
+                </section>
+
+                <section class="view" data-view="stopwatch" hidden>
+                    <div class="view-heading">
+                        <div>
+                            <p class="eyebrow">EVERY SECOND COUNTS</p>
+                            <h1>Stopwatch</h1>
+                            <p class="muted">Measure a moment, or mark the milestones along the way.</p>
+                        </div>
+                    </div>
+                    <article class="glass-card stopwatch-card">
+                        <div class="stopwatch-display" id="stopwatchDisplay">00:00<span>.00</span></div>
+                        <p class="eyebrow" id="stopwatchStatus">READY WHEN YOU ARE</p>
+                        <div class="stopwatch-actions"><button class="button button-primary" id="stopwatchStart">▶
+                                Start</button><button class="button button-quiet" id="stopwatchLap" disabled>＋
+                                Lap</button><button class="button button-quiet" id="stopwatchReset" disabled>↺
+                                Reset</button></div>
+                    </article>
+                    <article class="glass-card history-card lap-card">
+                        <div class="card-heading">
+                            <div>
+                                <p class="eyebrow">YOUR SPLITS</p>
+                                <h2>Laps</h2>
+                            </div><span class="count-chip" id="lapCount">0 laps</span>
+                        </div>
+                        <div id="lapList" class="lap-list empty-state">Your lap times will appear here.</div>
+                    </article>
+                </section>
+
+                <section class="view" data-view="focus" hidden>
+                    <div class="view-heading">
+                        <div>
+                            <p class="eyebrow">BE HERE. DO ONE THING.</p>
+                            <h1>Focus time</h1>
+                            <p class="muted">A calmer way to get into your flow.</p>
+                        </div>
+                    </div>
+                    <div class="focus-page-grid">
+                        <article class="glass-card pomodoro-card">
+                            <div class="focus-mode-tabs"><button class="mode-tab active"
+                                    data-focus-mode="focus">Focus</button><button class="mode-tab"
+                                    data-focus-mode="shortBreak">Short break</button><button class="mode-tab"
+                                    data-focus-mode="longBreak">Long break</button></div>
+                            <div class="pomodoro-ring" id="pomodoroRing">
+                                <div><span id="focusTime">25:00</span><small id="focusModeLabel">FOCUS SESSION</small>
+                                </div>
+                            </div>
+                            <div class="focus-controls"><button class="button button-primary" id="focusStart">▶ Start
+                                    focusing</button><button class="icon-button" id="focusReset"
+                                    aria-label="Reset focus timer" title="Reset">↺</button></div>
+                            <div class="focus-sessions"><span>Completed focus sessions</span><strong
+                                    id="focusSessionCount">0</strong></div>
+                        </article>
+                        <article class="glass-card focus-settings-card">
+                            <p class="eyebrow">MAKE IT YOURS</p>
+                            <h2>Your focus rhythm</h2>
+                            <p class="muted">Choose a pace that feels right. You can switch modes whenever you need.</p>
+                            <form id="focusSettingsForm" class="stack-form">
+                                <label>Focus length <span class="range-value" id="focusDurationValue">25
+                                        min</span><input id="focusDuration" type="range" min="1" max="90"
+                                        value="25"></label>
+                                <label>Short break <span class="range-value" id="shortBreakValue">5 min</span><input
+                                        id="shortBreakDuration" type="range" min="1" max="30" value="5"></label>
+                                <label>Long break <span class="range-value" id="longBreakValue">15 min</span><input
+                                        id="longBreakDuration" type="range" min="1" max="60" value="15"></label>
+                            </form>
+                            <div class="focus-tip"><span>✦</span>
+                                <p>Try putting distractions away until the timer rings. Your future self will thank you.
+                                </p>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <section class="view" data-view="world" hidden>
+                    <div class="view-heading">
+                        <div>
+                            <p class="eyebrow">A LITTLE CLOSER, NO MATTER THE DISTANCE</p>
+                            <h1>World clock</h1>
+                            <p class="muted">Keep the important time zones right here.</p>
+                        </div>
+                    </div>
+                    <article class="glass-card add-zone-card">
+                        <form id="worldClockForm" class="world-form"><label>Add a time zone<select id="timezoneSelect"
+                                    required></select></label><button class="button button-primary"
+                                type="submit"><span>＋</span> Add city</button></form>
+                    </article>
+                    <div id="worldClockList" class="world-clock-grid"></div>
+                </section>
+
+                <section class="view" data-view="settings" hidden>
+                    <div class="view-heading">
+                        <div>
+                            <p class="eyebrow">MAKE YOUR SPACE FEEL LIKE YOURS</p>
+                            <h1>Settings</h1>
+                            <p class="muted">Your preferences are saved on this device.</p>
+                        </div>
+                    </div>
+                    <div class="settings-grid">
+                        <article class="glass-card settings-card">
+                            <p class="eyebrow">THE LOOK</p>
+                            <h2>Appearance</h2>
+                            <label class="setting-row"><span><strong>Theme</strong><small>Set the mood for your
+                                        clock</small></span><select id="themeSetting">
+                                    <option value="dark">Dark glass</option>
+                                    <option value="light">Light</option>
+                                    <option value="amoled">AMOLED black</option>
+                                </select></label>
+                            <label class="setting-row"><span><strong>Accent color</strong><small>Choose your highlight
+                                        color</small></span><input id="accentSetting" type="color" value="#b7a2ff"
+                                    aria-label="Accent color"></label>
+                            <label class="setting-row range-setting"><span><strong>Glass opacity</strong><small
+                                        id="opacityValue">22%</small></span><input id="opacitySetting" type="range"
+                                    min="10" max="55" value="22"></label>
+                            <label class="setting-row range-setting"><span><strong>Background blur</strong><small
+                                        id="blurValue">4 px</small></span><input id="blurSetting" type="range" min="0"
+                                    max="18" value="4"></label>
+                            <label class="setting-row range-setting"><span><strong>Background dim</strong><small
+                                        id="brightnessValue">55%</small></span><input id="brightnessSetting"
+                                    type="range" min="15" max="85" value="55"></label>
+                        </article>
+                        <article class="glass-card settings-card">
+                            <p class="eyebrow">YOUR BACKDROP</p>
+                            <h2>Background image</h2>
+                            <p class="muted">Use the included ambient image or choose your own. Images stay on this
+                                device.</p>
+                            <div class="background-options"><button class="background-choice selected"
+                                    data-background="default" aria-label="Use included background"><img src="bg.jpg"
+                                        alt=""><span>Ambient</span></button><button class="background-choice"
+                                    data-background="gradient" aria-label="Use gradient background"><span
+                                        class="gradient-preview"></span><span>Gradient</span></button><label
+                                    class="background-choice upload-choice"><span
+                                        class="upload-preview">＋</span><span>Upload image</span><input
+                                        id="backgroundUpload" type="file" accept="image/*" hidden></label></div>
+                            <button class="text-button remove-background" id="removeBackground">Remove custom
+                                image</button>
+                        </article>
+                        <article class="glass-card settings-card">
+                            <p class="eyebrow">TIME & MOTION</p>
+                            <h2>Clock preferences</h2>
+                            <label class="setting-row"><span><strong>Time format</strong><small>Choose how your time is
+                                        displayed</small></span><select id="timeFormatSetting">
+                                    <option value="12">12-hour</option>
+                                    <option value="24">24-hour</option>
+                                </select></label>
+                            <label class="setting-row"><span><strong>Smooth hand movement</strong><small>Animate analog
+                                        clock hands</small></span><input id="animationSetting" type="checkbox"
+                                    class="toggle-input"></label>
+                            <label class="setting-row"><span><strong>Compact layout</strong><small>Use tighter spacing
+                                        on small screens</small></span><input id="compactSetting" type="checkbox"
+                                    class="toggle-input"></label>
+                        </article>
+                        <article class="glass-card settings-card">
+                            <p class="eyebrow">SOUND & REMINDERS</p>
+                            <h2>Notifications</h2>
+                            <label class="setting-row"><span><strong>Alert sounds</strong><small>Play a gentle chime for
+                                        timers and alarms</small></span><input id="soundSetting" type="checkbox"
+                                    class="toggle-input"></label>
+                            <label class="setting-row"><span><strong>Browser notifications</strong><small>Show alerts
+                                        when this page is in the background</small></span><input
+                                    id="notificationSetting" type="checkbox" class="toggle-input"></label>
+                            <label class="setting-row"><span><strong>Alarm ringtone</strong><small>Choose the sound
+                                        used for alarms and timers</small></span><select id="ringtoneSetting">
+                                    <option value="soft-bells">Soft bells</option>
+                                    <option value="bright-chime">Bright chime</option>
+                                    <option value="digital-pulse">Digital pulse</option>
+                                    <option value="sunrise">Sunrise</option>
+                                    <option value="woodblock">Woodblock</option>
+                                    <option value="deep-tone">Deep tone</option>
+                                </select></label>
+                            <label class="setting-row range-setting"><span><strong>Ringtone volume</strong><small
+                                        id="ringtoneVolumeValue">55%</small></span><input id="ringtoneVolumeSetting"
+                                    type="range" min="0" max="100" value="55"></label>
+                            <div class="sound-actions"><button class="button button-quiet" id="testSound">♪ Preview
+                                    ringtone</button><button class="button button-quiet" id="saveRingtone">Save
+                                    selection</button></div>
+                        </article>
+                        <article class="glass-card settings-card data-card">
+                            <p class="eyebrow">ALWAYS-ON CLOCK</p>
+                            <h2>Floating mini clock</h2>
+                            <p class="muted">The in-page clock stays available while you use this app.
+                                Picture-in-Picture can float above other tabs when supported and opened by a click.
+                                Browser PiP windows are controlled by your browser and may close if this page navigates
+                                or closes. Alarms need this page open; browsers do not provide dependable local
+                                scheduling after a page is closed.</p>
+                            <button class="button button-quiet" id="settingsPipButton">Open clock
+                                Picture-in-Picture</button>
+                        </article>
+                        <article class="glass-card settings-card data-card">
+                            <p class="eyebrow">YOUR DATA</p>
+                            <h2>Private by design</h2>
+                            <p class="muted">Alarms, settings, and timer state are stored in your browser. Nothing is
+                                sent to a server.</p><button class="button button-danger" id="clearData">Clear all local
+                                data</button>
+                        </article>
+                    </div>
+                    <p class="settings-note" id="storageStatus">Settings save automatically on this device.</p>
+                </section>
+
+                <section class="view" data-view="about" hidden>
+                    <div class="view-heading">
+                        <div>
+                            <p class="eyebrow">A LITTLE ABOUT THE MAKER</p>
+                            <h1>About Clock</h1>
+                            <p class="muted">Thoughtful tools for making time feel like your own.</p>
+                        </div>
+                    </div>
+                    <article class="glass-card developer-card">
+                        <div class="developer-cover"><span class="developer-orbit orbit-one"></span><span
+                                class="developer-orbit orbit-two"></span><span class="developer-mark">BS</span><span
+                                class="developer-cover-label">CLOCK · ALL IN ONE</span></div>
+                        <div class="developer-content">
+                            <p class="eyebrow">DESIGNED & BUILT BY</p>
+                            <h2>Bheesham Shastri</h2>
+                            <p class="developer-role">Developer · Creator of Clock — All in One</p>
+                            <p class="muted">Clock brings the everyday essentials of time management together in one
+                                local-first workspace.</p>
+                            <div class="developer-links">
+                                <a class="developer-link" href="https://github.com/bheesham057" target="_blank"
+                                    rel="noopener noreferrer"><span>⌘</span><span><strong>GitHub</strong><small>@bheesham057</small></span><span
+                                        class="external-mark">↗</span></a>
+                                <a class="developer-link" href="https://github.com/bheesham057?tab=repositories"
+                                    target="_blank"
+                                    rel="noopener noreferrer"><span>◫</span><span><strong>Projects</strong><small>Explore
+                                            repositories</small></span><span class="external-mark">↗</span></a>
+                            </div>
+                        </div>
+                        <div class="credits-panel">
+                            <div>
+                                <p class="eyebrow">PROJECT CREDITS</p>
+                                <p><strong>Clock — All in One</strong> is a local-first clock and time-management
+                                    project by Bheesham Shastri.</p>
+                            </div><span class="version-chip">V1.0</span>
+                        </div>
+                    </article>
+                    <p class="about-note">Your alarms, preferences, and activity stay in this browser. External links
+                        open GitHub in a new tab.</p>
+                </section>
+            </div>
+        </main>
     </div>
+
+    <div class="mobile-scrim" id="mobileScrim"></div>
+    <div class="mini-clock-widget" id="miniClockWidget" hidden>
+        <div class="mini-widget-top mini-widget-drag" id="miniClockDragHandle"><span>LOCAL TIME · DRAG TO MOVE</span>
+            <div>
+                <button id="miniClockPip" aria-label="Open clock Picture-in-Picture"
+                    title="Open Picture-in-Picture">↗</button>
+                <button id="minimizeMiniClock" aria-label="Minimize mini clock" title="Minimize mini clock">−</button>
+                <button id="closeMiniClock" aria-label="Close mini clock" title="Close mini clock">×</button>
+            </div>
+        </div><strong id="miniClockTime">--:--</strong><span id="miniClockDate">Today</span>
+    </div>
+    <video id="miniClockPipVideo" class="pip-source" muted playsinline aria-hidden="true" tabindex="-1"></video>
+    <div class="toast-region" id="toastRegion" role="status" aria-live="polite"></div>
+    <dialog id="shortcutDialog" class="shortcut-dialog">
+        <div class="dialog-heading">
+            <div>
+                <p class="eyebrow">MOVE A LITTLE FASTER</p>
+                <h2>Keyboard shortcuts</h2>
+            </div><button class="icon-button" id="closeShortcuts" aria-label="Close shortcuts">×</button>
+        </div>
+        <div class="shortcut-list"><span>Go to
+                overview</span><kbd>Alt</kbd><kbd>1</kbd><span>Alarms</span><kbd>Alt</kbd><kbd>2</kbd><span>Timers</span><kbd>Alt</kbd><kbd>3</kbd><span>Stopwatch</span><kbd>Alt</kbd><kbd>4</kbd><span>Focus</span><kbd>Alt</kbd><kbd>5</kbd><span>World
+                clock</span><kbd>Alt</kbd><kbd>6</kbd><span>Settings</span><kbd>Alt</kbd><kbd>7</kbd><span>Fullscreen</span><kbd>F</kbd><kbd></kbd><span>Mini
+                clock</span><kbd>M</kbd><kbd></kbd><span>About</span><kbd>Alt</kbd><kbd>8</kbd><span>Start / pause
+                current
+                tool</span><kbd>Space</kbd><kbd></kbd><span>Show shortcuts</span><kbd>?</kbd><kbd></kbd></div>
+    </dialog>
 </body>
+
 </html>
